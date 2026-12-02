@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.user import UserRole
+from app.schemas.common import PageParams
 
 
 class UserCreate(BaseModel):
@@ -47,3 +48,8 @@ class Token(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserRead
+
+
+class UserFilterParams(PageParams):
+    role: UserRole | None = None
+    search: str | None = Field(None, max_length=100, description="Matches email or full name")

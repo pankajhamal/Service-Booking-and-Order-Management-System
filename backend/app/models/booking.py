@@ -21,6 +21,17 @@ class BookingStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"
 
 
+# The booking lifecycle. Any status change not listed here is rejected.
+# COMPLETED and CANCELLED are final states.
+ALLOWED_TRANSITIONS: dict[BookingStatus, frozenset[BookingStatus]] = {
+    BookingStatus.PENDING: frozenset({BookingStatus.CONFIRMED, BookingStatus.CANCELLED}),
+    BookingStatus.CONFIRMED: frozenset({BookingStatus.IN_PROGRESS, BookingStatus.CANCELLED}),
+    BookingStatus.IN_PROGRESS: frozenset({BookingStatus.COMPLETED}),
+    BookingStatus.COMPLETED: frozenset(),
+    BookingStatus.CANCELLED: frozenset(),
+}
+
+
 class Booking(TimestampMixin, Base):
     __tablename__ = "bookings"
     __table_args__ = (

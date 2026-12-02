@@ -29,6 +29,16 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    db: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> User | None:
+    """For public endpoints that show more to admins. No token means anonymous."""
+    if credentials is None:
+        return None
+    return get_current_user(db, credentials)
+
+
 def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
     if user.role != UserRole.ADMIN:
         raise ForbiddenError("Admin access required")
@@ -36,4 +46,5 @@ def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 AdminUser = Annotated[User, Depends(require_admin)]
