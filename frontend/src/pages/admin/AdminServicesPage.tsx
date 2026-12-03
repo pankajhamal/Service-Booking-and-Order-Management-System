@@ -102,7 +102,7 @@ export default function AdminServicesPage() {
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="secondary" onClick={() => setForm({ mode: 'edit', service: s })}>Edit</Button>
                         {s.is_active ? (
-                          <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" loading={busyId === s.id} onClick={() => setToDeactivate(s)}>
+                          <Button size="sm" variant="danger-ghost" loading={busyId === s.id} onClick={() => setToDeactivate(s)}>
                             Deactivate
                           </Button>
                         ) : (
