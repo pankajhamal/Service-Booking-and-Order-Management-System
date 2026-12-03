@@ -1,5 +1,7 @@
 # Service Booking & Order Management System
 
+[![CI](https://github.com/pankajhamal/Service-Booking-and-Order-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/pankajhamal/Service-Booking-and-Order-Management-System/actions/workflows/ci.yml)
+
 A full-stack app where customers browse services, book a date and time, and manage their bookings, while administrators manage the service catalog and move bookings through their lifecycle.
 
 | Layer | Technology |
@@ -9,12 +11,13 @@ A full-stack app where customers browse services, book a date and time, and mana
 | Auth | JWT (HS256) access tokens, bcrypt password hashing, role-based access (Customer / Admin) |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, React Hook Form + Zod, Axios |
 | Testing | Pytest (87 tests against a real PostgreSQL test database) |
-| DevOps | Docker, Docker Compose, nginx |
+| DevOps | Docker, Docker Compose, nginx, GitHub Actions CI |
 
 ---
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Quick start (Docker)](#quick-start-docker)
 - [Demo accounts](#demo-accounts)
 - [Running without Docker](#running-without-docker)
@@ -28,6 +31,26 @@ A full-stack app where customers browse services, book a date and time, and mana
 - [Possible improvements](#possible-improvements)
 
 ---
+
+## Screenshots
+
+| Customer | Admin |
+|---|---|
+| **Browse services** (search, price filter, sort)<br>![Services](docs/screenshots/01-services.png) | **Admin dashboard** (counts by status, latest bookings)<br>![Admin dashboard](docs/screenshots/09-admin-dashboard.png) |
+| **Customer dashboard**<br>![Customer dashboard](docs/screenshots/05-customer-dashboard.png) | **Manage services** (create, edit, deactivate/activate)<br>![Admin services](docs/screenshots/10-admin-services.png) |
+| **My bookings** (status tabs, cancel)<br>![My bookings](docs/screenshots/07-my-bookings.png) | **Manage bookings** (filter by status and date)<br>![Admin bookings](docs/screenshots/12-admin-bookings.png) |
+| **Double-booking rejected** (409 from the API)<br>![Slot taken](docs/screenshots/06-booking-slot-taken.png) | **Status update**: only allowed next statuses are offered<br>![Booking status](docs/screenshots/13-admin-booking-status.png) |
+
+<details>
+<summary>More: validation, confirmation dialogs, service details, mobile</summary>
+
+| | |
+|---|---|
+| **Login validation**<br>![Login validation](docs/screenshots/03-login-validation.png) | **Registration validation**<br>![Register validation](docs/screenshots/04-register-validation.png) |
+| **Service form validation**<br>![Service form](docs/screenshots/11-admin-service-form-validation.png) | **Cancel confirmation**<br>![Cancel dialog](docs/screenshots/08-cancel-confirm.png) |
+| **Service details**<br>![Service detail](docs/screenshots/02-service-detail.png) | **Mobile layout**<br><img src="docs/screenshots/14-mobile.png" alt="Mobile" width="260"> |
+
+</details>
 
 ## Quick start (Docker)
 
@@ -116,6 +139,16 @@ Tests run against a separate database (`booking_db_test`) that is created automa
 | `test_admin.py` | Booking filters (status, date range, user), sorting, pagination, user list, dashboard stats, 401/403 on admin endpoints |
 
 Frontend checks: `npm run lint` (oxlint) and `npm run build` (TypeScript type check and production build).
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and on every pull request, with three parallel jobs:
+
+| Job | Steps |
+|---|---|
+| Backend | Start PostgreSQL 16 → install dependencies → `alembic upgrade head` on an empty database → `alembic check` (models and migrations in sync) → `pytest` |
+| Frontend | `npm ci` → `npm run lint` → `npm run build` (type check + production build) |
+| Docker | `docker compose build`, to make sure all images build |
 
 ---
 
