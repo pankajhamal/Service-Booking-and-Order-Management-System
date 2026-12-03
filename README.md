@@ -74,23 +74,56 @@ docker compose exec backend pytest -v
 
 ## Architecture
 
-```
-backend/app/
-├── api/v1/     # Route handlers (auth, services, bookings, admin)
-├── core/       # Config, JWT and password security, auth dependencies, error handling
-├── db/         # Database session, base model, pagination
-├── models/     # SQLAlchemy models and booking status rules
-├── schemas/    # Pydantic request/response models
-└── services/   # Business logic
-frontend/src/
-├── api/        # Axios client and API calls
-├── components/ # Reusable UI, layout, protected routes
-├── context/    # Auth state
-├── pages/      # Customer and admin pages
-└── hooks/, types/, utils/
+### Backend
+
+The backend is split into layers. Each layer has one job and only calls the layer below it.
+
+```mermaid
+flowchart LR
+    Client([Client]) --> Routes["Routes<br/>api/v1"]
+    Routes --> Services["Services<br/>business logic"]
+    Services --> Models["Models<br/>SQLAlchemy"]
+    Models --> DB[(PostgreSQL)]
+    Deps["Dependencies<br/>DB session, current user, admin check"] -.-> Routes
+    Schemas["Schemas<br/>Pydantic validation"] -.-> Routes
+    Services -. "raise AppError" .-> Errors["Error handlers<br/>JSON error response"]
 ```
 
-Requests go from route handlers to the service layer, which holds the business rules and database access. All errors are returned as `{"error": {"code", "message", "details"}}`.
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Routes | `api/v1/` | Define endpoints, validate the request with schemas, call one service function. No business logic. |
+| Dependencies | `core/dependencies.py` | Give each request a DB session, decode the JWT to get the current user, block non-admins (`require_admin`). |
+| Schemas | `schemas/` | Pydantic models for request bodies, query filters and responses (e.g. responses never include password hashes). |
+| Services | `services/` | Business rules: booking status transitions, ownership checks, double-booking handling, transactions. |
+| Models | `models/` | Database tables, relationships and constraints. Booking status rules live in `models/booking.py`. |
+| Core | `core/` | Settings from environment variables, password hashing and JWT, custom exceptions and central error handlers. |
+| DB | `db/` | Engine and session setup, base model with timestamps, pagination helper. |
+
+**Example: an admin updates a booking status**
+
+1. `PATCH /admin/bookings/{id}/status` reaches `api/v1/admin.py`.
+2. Dependencies check the token and that the user is an admin; the body is validated by `BookingStatusUpdate`.
+3. `booking_service.update_booking_status` locks the booking row, checks the transition is allowed, and saves it.
+4. An invalid transition raises `BadRequestError`, which the error handler returns as a 400 `{"error": {...}}` response.
+
+### Folder structure
+
+```
+backend/app/
+├── api/v1/     # auth, services, bookings, admin routes
+├── core/       # config, security, dependencies, exceptions, error handlers
+├── db/         # session, base model, pagination
+├── models/     # User, Service, Booking
+├── schemas/    # request/response models
+├── services/   # business logic
+└── main.py     # creates the app: CORS, logging, error handlers, routers
+frontend/src/
+├── api/        # Axios client and API calls
+├── components/ # reusable UI, layout, protected routes
+├── context/    # auth state
+├── pages/      # customer and admin pages
+└── hooks/, types/, utils/
+```
 
 ## Database design
 
