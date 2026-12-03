@@ -3,12 +3,19 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.core.dependencies import AdminUser, DbSession
+from app.schemas.admin import AdminStats
 from app.schemas.booking import AdminBookingFilterParams, BookingRead, BookingStatusUpdate
 from app.schemas.common import Page
 from app.schemas.user import UserFilterParams, UserRead
-from app.services import booking_service, user_service
+from app.services import admin_service, booking_service, user_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/stats", response_model=AdminStats)
+def get_stats(db: DbSession, _: AdminUser) -> AdminStats:
+    """Counts for the admin dashboard."""
+    return admin_service.get_stats(db)
 
 
 @router.get("/bookings", response_model=Page[BookingRead])

@@ -68,9 +68,22 @@ def test_admin_lists_and_filters_users(client, admin_headers, customer, other_cu
     assert [u["email"] for u in body["items"]] == ["other@test.com"]
 
 
+def test_admin_stats(client, admin_headers, bookings, db):
+    from tests.conftest import make_service
+
+    make_service(db, "Paused", is_active=False)
+    body = client.get(f"{API}/admin/stats", headers=admin_headers).json()
+    assert body["total_bookings"] == 3
+    assert body["bookings_by_status"] == {
+        "PENDING": 2, "CONFIRMED": 1, "IN_PROGRESS": 0, "COMPLETED": 0, "CANCELLED": 0,
+    }
+    assert (body["total_services"], body["active_services"]) == (2, 1)
+    assert body["total_customers"] == 2
+
+
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("get", "/admin/bookings"), ("get", "/admin/bookings/1"), ("get", "/admin/users")],
+    [("get", "/admin/stats"), ("get", "/admin/bookings"), ("get", "/admin/bookings/1"), ("get", "/admin/users")],
 )
 def test_customer_gets_403_on_admin_endpoints(client, customer_headers, method, path):
     assert getattr(client, method)(f"{API}{path}", headers=customer_headers).status_code == 403
